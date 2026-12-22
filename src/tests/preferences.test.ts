@@ -2,6 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ShortcutsManager } from '../js/logic/shortcuts';
 import { initFullWidthMode } from '../js/utils/full-width';
 import { readPreference, savePreference } from '../js/utils/preferences';
+import { getSavedTemplateNames } from '../js/workflow/serialization';
+
+// The node registry loads every PDF engine, which jsdom cannot do.
+vi.mock('../js/workflow/nodes/registry', () => ({}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,6 +37,11 @@ describe('preferences', () => {
       '<div id="tool-uploader" class="max-w-2xl"></div>';
     initFullWidthMode();
     expect(document.getElementById('tool-uploader')?.className).toBe('');
+  });
+
+  it('lists no workflow templates when storage is blocked', () => {
+    blockStorage();
+    expect(getSavedTemplateNames()).toEqual([]);
   });
 
   it.each(['null', '[]', '{"merge":1}', 'not json'])(
