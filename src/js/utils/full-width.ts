@@ -1,8 +1,10 @@
 // Full-width mode utility
 // This script applies the full-width preference from localStorage to page uploaders
 
+import { readPreference } from './preferences.js';
+
 export function initFullWidthMode() {
-  const savedFullWidth = localStorage.getItem('fullWidthMode') !== 'false';
+  const savedFullWidth = readPreference('fullWidthMode') !== 'false';
 
   if (savedFullWidth) {
     applyFullWidthMode(true);
