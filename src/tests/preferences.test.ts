@@ -29,7 +29,8 @@ describe('preferences', () => {
 
   it('applies full width on tool pages when storage is blocked', () => {
     blockStorage();
-    document.body.innerHTML = '<div id="tool-uploader" class="max-w-2xl"></div>';
+    document.body.innerHTML =
+      '<div id="tool-uploader" class="max-w-2xl"></div>';
     initFullWidthMode();
     expect(document.getElementById('tool-uploader')?.className).toBe('');
   });
