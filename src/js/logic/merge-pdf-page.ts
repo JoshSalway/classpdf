@@ -397,10 +397,9 @@ export async function merge() {
       retainPageLabels: retainCheckbox?.checked ?? false,
     };
 
-    mergeWorker.postMessage(
-      message,
-      filesToMerge.map((f) => f.data)
-    );
+    // The editor reuses these buffers when a range or network error is retried.
+    // Structured cloning leaves the originals attached in the editor.
+    mergeWorker.postMessage(message);
 
     mergeWorker.onmessage = (e: MessageEvent<MergeResponse>) => {
       hideLoader();
@@ -418,7 +417,14 @@ export async function merge() {
         );
       } else {
         console.error('Worker merge error:', e.data.message);
-        showAlert('Error', e.data.message || 'Failed to merge PDFs.');
+        if (e.data.message?.startsWith('Failed to load CoherentPDF')) {
+          showAlert(
+            'Merge tool unavailable',
+            'The PDF engine could not load. Check your connection or network restrictions, then tap Merge again. Your files are still selected.'
+          );
+        } else {
+          showAlert('Error', e.data.message || 'Failed to merge PDFs.');
+        }
       }
     };
 

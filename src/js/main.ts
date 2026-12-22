@@ -1,5 +1,6 @@
 import { categories } from './config/tools.js';
 import { dom, switchView, hideAlert } from './ui.js';
+import { readPreference, savePreference } from './utils/preferences.js';
 import { ShortcutsManager } from './logic/shortcuts.js';
 import { createIcons, icons } from 'lucide';
 import '@phosphor-icons/web/regular';
@@ -290,14 +291,16 @@ const init = async () => {
 
     let collapsedCategories: string[] = [];
     try {
-      const stored = localStorage.getItem('collapsedCategories');
-      if (stored) collapsedCategories = JSON.parse(stored);
+      const stored: unknown = JSON.parse(readPreference('collapsedCategories') ?? '[]');
+      if (Array.isArray(stored)) {
+        collapsedCategories = stored.filter((name) => typeof name === 'string');
+      }
     } catch {
-      localStorage.removeItem('collapsedCategories');
+      // Ignore malformed preferences. The next toggle will replace them.
     }
 
     function saveCollapsedCategories() {
-      localStorage.setItem(
+      savePreference(
         'collapsedCategories',
         JSON.stringify(collapsedCategories)
       );
@@ -314,6 +317,7 @@ const init = async () => {
       const categoryGroup = document.createElement('div');
       categoryGroup.className = 'category-group col-span-full';
 
+      const heading = document.createElement('h2');
       const header = document.createElement('button');
       header.className = 'category-header';
       header.type = 'button';
@@ -334,6 +338,8 @@ const init = async () => {
         'category-tools grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6';
 
       const isCollapsed = collapsedCategories.includes(category.name);
+      header.setAttribute('aria-expanded', String(!isCollapsed));
+      toolsContainer.inert = isCollapsed;
       if (isCollapsed) {
         categoryGroup.classList.add('collapsed');
         toolsContainer.style.maxHeight = '0px';
@@ -349,6 +355,8 @@ const init = async () => {
 
       header.addEventListener('click', () => {
         const collapsed = categoryGroup.classList.toggle('collapsed');
+        header.setAttribute('aria-expanded', String(!collapsed));
+        toolsContainer.inert = collapsed;
         if (collapsed) {
           toolsContainer.style.maxHeight = toolsContainer.scrollHeight + 'px';
           toolsContainer.style.overflow = 'hidden';
@@ -411,7 +419,8 @@ const init = async () => {
         toolsContainer.appendChild(toolCard);
       });
 
-      categoryGroup.append(header, toolsContainer);
+      heading.append(header);
+      categoryGroup.append(heading, toolsContainer);
       dom.toolGrid.appendChild(categoryGroup);
 
       if (!isCollapsed) {
@@ -611,7 +620,7 @@ const init = async () => {
   ) as HTMLInputElement;
   const toolInterface = document.getElementById('tool-interface');
 
-  const savedFullWidth = localStorage.getItem('fullWidthMode') !== 'false';
+  const savedFullWidth = readPreference('fullWidthMode') !== 'false';
   if (fullWidthToggle) {
     fullWidthToggle.checked = savedFullWidth;
     applyFullWidthMode(savedFullWidth);
@@ -648,7 +657,7 @@ const init = async () => {
   if (fullWidthToggle) {
     fullWidthToggle.addEventListener('change', (e) => {
       const enabled = (e.target as HTMLInputElement).checked;
-      localStorage.setItem('fullWidthMode', enabled.toString());
+      savePreference('fullWidthMode', enabled.toString());
       applyFullWidthMode(enabled);
     });
   }
@@ -657,7 +666,7 @@ const init = async () => {
     'compact-mode-toggle'
   ) as HTMLInputElement;
 
-  const savedCompactMode = localStorage.getItem('compactMode') === 'true';
+  const savedCompactMode = readPreference('compactMode') === 'true';
   if (compactModeToggle) {
     compactModeToggle.checked = savedCompactMode;
   }
@@ -677,7 +686,7 @@ const init = async () => {
   if (compactModeToggle) {
     compactModeToggle.addEventListener('change', (e) => {
       const enabled = (e.target as HTMLInputElement).checked;
-      localStorage.setItem('compactMode', enabled.toString());
+      savePreference('compactMode', enabled.toString());
       applyCompactMode(enabled);
     });
   }

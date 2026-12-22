@@ -1,6 +1,8 @@
 import i18next from 'i18next';
 import HttpBackend from 'i18next-http-backend';
 
+import { readPreference, savePreference } from '../utils/preferences.js';
+
 // Supported languages
 export const supportedLanguages = [
   'en',
@@ -73,7 +75,7 @@ export const getLanguageFromUrl = (): SupportedLanguage => {
     return langMatch[1] as SupportedLanguage;
   }
 
-  const storedLang = localStorage.getItem('i18nextLng');
+  const storedLang = readPreference('i18nextLng');
   if (
     storedLang &&
     supportedLanguages.includes(storedLang as SupportedLanguage)
@@ -110,7 +112,7 @@ export const initI18n = async (): Promise<typeof i18next> => {
 
   const currentLang = getLanguageFromUrl();
 
-  localStorage.setItem('i18nextLng', currentLang);
+  savePreference('i18nextLng', currentLang);
 
   await i18next.use(HttpBackend).init({
     lng: currentLang,
@@ -139,7 +141,7 @@ export const t = (key: string, options?: Record<string, unknown>): string => {
 
 export const changeLanguage = (lang: SupportedLanguage): void => {
   if (!supportedLanguages.includes(lang)) return;
-  localStorage.setItem('i18nextLng', lang);
+  savePreference('i18nextLng', lang);
 
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
   let relativePath = window.location.pathname;

@@ -1,4 +1,5 @@
 import { categories } from '../config/tools.js';
+import { readPreference, savePreference } from '../utils/preferences.js';
 import type { ToolEntry } from '@/types';
 
 export class ShortcutsManager {
@@ -29,10 +30,15 @@ export class ShortcutsManager {
   }
 
   private static loadFromStorage() {
-    const stored = localStorage.getItem(this.STORAGE_KEY);
+    const stored = readPreference(this.STORAGE_KEY);
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
+        if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object' ||
+            !Object.values(parsed).every((value) => typeof value === 'string')) {
+          this.shortcuts = new Map(this.defaultShortcuts);
+          return;
+        }
         this.shortcuts = new Map(Object.entries(parsed));
 
         const allTools = categories.flatMap((c) => c.tools);
@@ -57,7 +63,7 @@ export class ShortcutsManager {
 
   static save() {
     const obj = Object.fromEntries(this.shortcuts);
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(obj));
+    savePreference(this.STORAGE_KEY, JSON.stringify(obj));
   }
 
   static reset() {
