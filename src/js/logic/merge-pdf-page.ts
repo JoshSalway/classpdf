@@ -461,19 +461,43 @@ export async function refreshMergeUI() {
     state.files = await batchDecryptIfNeeded(state.files);
     showLoader('Loading PDF documents...');
 
-    for (let i = 0; i < state.files.length; i++) {
-      const file = state.files[i];
-      const fileKey = `${i}_${file.name}`;
-
-      const bytes = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
-      mergeState.pdfBytes[fileKey] = bytes;
-      mergeState.pdfDocs[fileKey] = pdf;
+    const loaded: {
+      file: File;
+      bytes: ArrayBuffer;
+      pdf: pdfjsLib.PDFDocumentProxy;
+    }[] = [];
+    const skipped: string[] = [];
+    for (const file of state.files) {
+      try {
+        const bytes = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) })
+          .promise;
+        loaded.push({ file, bytes, pdf });
+      } catch (error) {
+        console.error('Error loading PDF:', file.name, error);
+        skipped.push(file.name);
+      }
     }
 
-    if (state.files.length === 0) {
+    state.files = loaded.map((item) => item.file);
+    loaded.forEach((item, i) => {
+      const fileKey = `${i}_${item.file.name}`;
+      mergeState.pdfBytes[fileKey] = item.bytes;
+      mergeState.pdfDocs[fileKey] = item.pdf;
+    });
+
+    if (loaded.length === 0) {
+      if (skipped.length > 0) {
+        showAlert('Error', 'Failed to load one or more PDF files');
+      }
       hideLoader();
       return;
+    }
+    if (skipped.length > 0) {
+      showAlert(
+        'Some files were skipped',
+        `Could not read ${skipped.join(', ')}. The other files are ready to merge.`
+      );
     }
   } catch (error) {
     console.error('Error loading PDFs:', error);
