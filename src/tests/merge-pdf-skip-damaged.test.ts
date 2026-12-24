@@ -70,3 +70,21 @@ it('skips a damaged PDF and merges the readable files in order', async () => {
   expect(received[0].files.map((file) => file.name)).toEqual(['0_plain.pdf']);
   expect(new TextDecoder().decode(received[0].files[0].data)).toBe('GOOD-PDF');
 });
+
+it('clears the list and disables merge when every file is unreadable', async () => {
+  const { state } = await import('../js/state.js');
+  const { refreshMergeUI } = await import('../js/logic/merge-pdf-page');
+  const list = document.getElementById('file-list')!;
+  list.innerHTML = '<li data-file-name="0_old.pdf">old</li>';
+  const button = document.getElementById('process-btn') as HTMLButtonElement;
+  state.files = [new File([new TextEncoder().encode('DAMAGED')], 'scan.pdf')];
+
+  await refreshMergeUI();
+
+  expect(showAlert).toHaveBeenCalledWith(
+    'Error',
+    'Failed to load one or more PDF files'
+  );
+  expect(list.children).toHaveLength(0);
+  expect(button.disabled).toBe(true);
+});

@@ -91,6 +91,32 @@ describe('merge worker page ranges', () => {
     );
   });
 
+  it('names a file the engine rejects after another file opened', async () => {
+    engine.fromMemory
+      .mockImplementationOnce(() => ({ pages: 2 }))
+      .mockImplementationOnce(() => {
+        throw [0, 'PDFError'];
+      });
+    await worker.onmessage({
+      data: {
+        command: 'merge',
+        cpdfUrl: 'https://cdn.example/cpdf.js',
+        files: [
+          { name: '0_plain.pdf', data: new ArrayBuffer(1) },
+          { name: '1_scan.pdf', data: new ArrayBuffer(1) },
+        ],
+        jobs: [
+          { fileName: '0_plain.pdf', rangeType: 'all' },
+          { fileName: '1_scan.pdf', rangeType: 'all' },
+        ],
+      },
+    });
+    expect(reply().status).toBe('error');
+    expect(reply().message).toBe('Could not merge scan.pdf.');
+    expect(engine.mergeSame).not.toHaveBeenCalled();
+    expect(engine.deletePdf).toHaveBeenCalledTimes(1);
+  });
+
   it('reports an engine load failure so the page can offer a retry', async () => {
     const offline = startWorker();
     await offline.onmessage(mergeMessage('1-3'));

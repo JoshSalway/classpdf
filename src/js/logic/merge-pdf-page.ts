@@ -487,6 +487,11 @@ export async function refreshMergeUI() {
     });
 
     if (loaded.length === 0) {
+      const staleList = document.getElementById('file-list');
+      if (staleList) staleList.textContent = '';
+      const stalePages = document.getElementById('page-merge-preview');
+      if (stalePages) stalePages.textContent = '';
+      if (processBtn) processBtn.disabled = true;
       if (skipped.length > 0) {
         showAlert('Error', 'Failed to load one or more PDF files');
       }

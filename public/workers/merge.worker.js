@@ -55,8 +55,20 @@ function mergePDFs(files, jobs, retainPageLabels) {
 
     for (const file of files) {
       const uint8Array = new Uint8Array(file.data);
-      const pdfDoc = coherentpdf.fromMemory(uint8Array, '');
-      loadedPdfs[file.name] = pdfDoc;
+      try {
+        loadedPdfs[file.name] = coherentpdf.fromMemory(uint8Array, '');
+      } catch (error) {
+        const detail =
+          error && typeof error.message === 'string'
+            ? error.message.trim()
+            : '';
+        const name = String(file.name || '').replace(/^\d+_/, '') || 'this PDF';
+        throw new Error(
+          detail
+            ? `Could not merge ${name}. ${detail}`
+            : `Could not merge ${name}.`
+        );
+      }
     }
 
     for (const job of jobs) {
@@ -103,9 +115,18 @@ function mergePDFs(files, jobs, retainPageLabels) {
       [buffer]
     );
   } catch (error) {
+    const named =
+      error && typeof error.message === 'string' ? error.message.trim() : '';
+    const opened = Object.keys(loadedPdfs).map(
+      (fileName) => String(fileName).replace(/^\d+_/, '') || fileName
+    );
     self.postMessage({
       status: 'error',
-      message: error.message || 'Unknown error during merge',
+      message: named
+        ? error.message
+        : opened.length
+          ? `Could not merge ${opened.join(', ')}.`
+          : 'Unknown error during merge',
     });
   } finally {
     Object.values(loadedPdfs).forEach((pdf) => coherentpdf.deletePdf(pdf));
