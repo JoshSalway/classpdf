@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ShortcutsManager } from '../js/logic/shortcuts';
 import { initFullWidthMode } from '../js/utils/full-width';
-import { readPreference, savePreference } from '../js/utils/preferences';
+import { getStoredItem, setStoredItem } from '../js/utils/safe-storage';
 import { getSavedTemplateNames } from '../js/workflow/serialization';
 
 // The node registry loads every PDF engine, which jsdom cannot do.
@@ -19,16 +19,16 @@ function blockStorage() {
   vi.stubGlobal('localStorage', { getItem: denied, setItem: denied });
 }
 
-describe('preferences', () => {
+describe('safe-storage', () => {
   it('round-trips a value', () => {
-    savePreference('compactMode', 'true');
-    expect(readPreference('compactMode')).toBe('true');
+    setStoredItem('compactMode', 'true');
+    expect(getStoredItem('compactMode')).toBe('true');
   });
 
   it('does not throw when storage is blocked', () => {
     blockStorage();
-    expect(readPreference('compactMode')).toBeNull();
-    expect(() => savePreference('compactMode', 'true')).not.toThrow();
+    expect(getStoredItem('compactMode')).toBeNull();
+    expect(() => setStoredItem('compactMode', 'true')).not.toThrow();
   });
 
   it('applies full width on tool pages when storage is blocked', () => {
@@ -47,7 +47,7 @@ describe('preferences', () => {
   it.each(['null', '[]', '{"merge":1}', 'not json'])(
     'falls back to default shortcuts when the stored value is %s',
     (stored) => {
-      savePreference('bentopdf_shortcuts', stored);
+      setStoredItem('bentopdf_shortcuts', stored);
       expect(() => ShortcutsManager.init()).not.toThrow();
       expect(ShortcutsManager.getShortcut('merge')).toBe('mod+shift+m');
     }

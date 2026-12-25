@@ -1,5 +1,5 @@
 import { categories } from '../config/tools.js';
-import { readPreference, savePreference } from '../utils/preferences.js';
+import { getStoredItem, setStoredItem } from '../utils/safe-storage.js';
 import type { ToolEntry } from '@/types';
 
 export class ShortcutsManager {
@@ -30,7 +30,7 @@ export class ShortcutsManager {
   }
 
   private static loadFromStorage() {
-    const stored = readPreference(this.STORAGE_KEY);
+    const stored = getStoredItem(this.STORAGE_KEY);
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
@@ -63,7 +63,7 @@ export class ShortcutsManager {
 
   static save() {
     const obj = Object.fromEntries(this.shortcuts);
-    savePreference(this.STORAGE_KEY, JSON.stringify(obj));
+    setStoredItem(this.STORAGE_KEY, JSON.stringify(obj));
   }
 
   static reset() {

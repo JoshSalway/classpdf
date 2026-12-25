@@ -10,7 +10,7 @@ import type {
   SerializedConnection,
 } from './types';
 import { WORKFLOW_VERSION } from './types';
-import { readPreference } from '../utils/preferences';
+import { getStoredItem } from '../utils/safe-storage';
 import { wfError } from './errors';
 
 type AreaExtra = LitArea2D<ClassicScheme>;
@@ -142,7 +142,7 @@ interface StoredTemplates {
 }
 
 function getStoredTemplates(): StoredTemplates {
-  const json = readPreference(TEMPLATES_KEY);
+  const json = getStoredItem(TEMPLATES_KEY);
   if (!json) return {};
   try {
     return JSON.parse(json) as StoredTemplates;

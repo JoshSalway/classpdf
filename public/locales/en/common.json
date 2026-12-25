@@ -200,7 +200,7 @@
     },
     "analytics": {
       "question": "Do you use cookies or analytics to track me?",
-      "answer": "We care about your privacy. ClassPDF runs entirely in your browser, so your files are never uploaded or stored, and we do not track personal information."
+      "answer": "ClassPDF runs in your browser, so your files are never uploaded or stored. We use Google Analytics, which sets cookies, to count visits and see which tools are used."
     }
   },
   "testimonials": {

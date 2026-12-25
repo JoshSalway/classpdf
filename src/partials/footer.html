@@ -1,5 +1,28 @@
 {{#if simpleMode}} {{> footer-simple}} {{else}}
-<footer class="mt-16 border-t border-gray-200 py-8">
+<aside
+  aria-label="Worksheets from ChalkBee"
+  class="container mx-auto mt-16 max-w-3xl px-4"
+>
+  <div
+    class="flex flex-col items-center gap-4 rounded-xl border border-green-200 bg-green-50 p-6 text-center sm:flex-row sm:justify-between sm:text-start"
+  >
+    <div>
+      <p class="font-semibold text-slate-900">Need worksheets too?</p>
+      <p class="mt-1 text-sm text-slate-600">
+        ChalkBee, our other site, has free printable worksheets for Pre-K to
+        Grade 6.
+      </p>
+    </div>
+    <a
+      href="https://chalkbee.com/?utm_source=classpdf&utm_medium=referral&utm_campaign=footer_card"
+      class="shrink-0 rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-green-50 transition-colors hover:bg-green-800"
+      target="_blank"
+      rel="noopener"
+      >Browse worksheets</a
+    >
+  </div>
+</aside>
+<footer class="mt-10 border-t border-gray-200 py-8">
   <div
     class="container mx-auto px-4 flex flex-col items-center gap-3 text-center"
   >
