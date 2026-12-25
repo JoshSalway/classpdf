@@ -5,8 +5,7 @@ import type { SocketData } from '../types';
 import { requirePdfInput, processBatch } from '../types';
 import { addTextWatermark, parsePageRange } from '../../utils/pdf-operations';
 import { PDFDocument } from 'pdf-lib';
-import { hexToRgb } from '../../utils/helpers.js';
-import * as pdfjsLib from 'pdfjs-dist';
+import { getPDFDocument, hexToRgb } from '../../utils/helpers.js';
 import { loadPdfDocument } from '../../utils/load-pdf-document.js';
 import { wfError } from '../errors';
 
@@ -45,6 +44,18 @@ export class WatermarkNode extends BaseWorkflowNode {
     this.addControl(
       'position',
       new ClassicPreset.InputControl('text', { initial: 'center' })
+    );
+    this.addControl(
+      'tile',
+      new ClassicPreset.InputControl('text', { initial: 'no' })
+    );
+    this.addControl(
+      'tileGapX',
+      new ClassicPreset.InputControl('number', { initial: 25 })
+    );
+    this.addControl(
+      'tileGapY',
+      new ClassicPreset.InputControl('number', { initial: 75 })
     );
     this.addControl(
       'pages',
@@ -96,6 +107,10 @@ export class WatermarkNode extends BaseWorkflowNode {
     const posKey = getText('position', 'center').trim().toLowerCase();
     const { x, y } = positionPresets[posKey] ?? positionPresets['center'];
 
+    const tile = getText('tile', 'no').trim().toLowerCase() === 'yes';
+    const tileGapX = Math.max(0, getNum('tileGapX', 25)) / 100;
+    const tileGapY = Math.max(0, getNum('tileGapY', 75)) / 100;
+
     const pagesStr = getText('pages', 'all').trim().toLowerCase();
     const shouldFlatten =
       getText('flatten', 'no').trim().toLowerCase() === 'yes';
@@ -117,10 +132,13 @@ export class WatermarkNode extends BaseWorkflowNode {
           x,
           y: 1 - y,
           pageIndices,
+          tile,
+          tileGapX,
+          tileGapY,
         });
 
         if (shouldFlatten) {
-          const watermarkedPdf = await pdfjsLib.getDocument({
+          const watermarkedPdf = await getPDFDocument({
             data: resultBytes.slice(),
           }).promise;
           const flattenedDoc = await PDFDocument.create();

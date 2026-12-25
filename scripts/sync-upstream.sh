@@ -1,41 +1,24 @@
 #!/usr/bin/env bash
-# Pull BentoPDF upstream changes into ClassPDF without being a git fork.
-# ClassPDF is a standalone repo cut from BentoPDF; its history is unrelated to
-# upstream, so we cherry-pick upstream's new commits rather than merge histories.
-# The last synced upstream SHA lives in .upstream-sync.
-#
-# Usage: scripts/sync-upstream.sh          # cherry-picks new upstream commits onto a branch
+# Merge the latest BentoPDF into ClassPDF on a new branch.
+# Conflicts that are only the brand name are resolved for you. Anything left
+# needs a person: keep ClassPDF's marketing pages, theme and merge-retry fix,
+# and take upstream's tool code. docs/ and translations/ stay as upstream ships them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-UPSTREAM_URL="https://github.com/alam00000/bentopdf.git"
-MARKER=".upstream-sync"
-LAST="$(tr -d '[:space:]' < "$MARKER")"
+git remote get-url upstream >/dev/null 2>&1 ||
+  git remote add upstream https://github.com/alam00000/bentopdf.git
+git fetch --quiet --no-tags upstream main
 
-git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
-git fetch upstream --quiet
-HEAD_SHA="$(git rev-parse upstream/main)"
-
-if [ "$LAST" = "$HEAD_SHA" ]; then
-  echo "Already up to date with upstream ($HEAD_SHA)."
+if git merge-base --is-ancestor upstream/main HEAD; then
+  echo "Already up to date with BentoPDF."
   exit 0
 fi
 
-echo "New upstream commits since last sync ($LAST):"
-git log --format='  %h %s' "$LAST"..upstream/main
-echo
-
-BRANCH="sync/upstream-$(git log -1 --format=%cd --date=format:%Y-%m-%d upstream/main)"
-git checkout -b "$BRANCH"
-# Oldest-first so patches apply in order. Conflicts land in rebranded files
-# (index.html, README, css, locales, favicons) — resolve by keeping ClassPDF's
-# branding and taking upstream's logic, then `git cherry-pick --continue`.
-git cherry-pick "$LAST"..upstream/main
-
-echo "$HEAD_SHA" > "$MARKER"
-git add "$MARKER"
-git commit -m "chore: record upstream sync marker $HEAD_SHA"
-
-echo
-echo "Done on branch $BRANCH. Run tests/build, then open a PR."
-echo "  npx vitest run && npx tsc --noEmit"
+git log --oneline --no-merges HEAD..upstream/main
+git switch -c "sync/bentopdf-$(date +%Y-%m-%d)"
+if git -c merge.conflictStyle=zdiff3 merge --no-commit --no-ff upstream/main; then
+  echo "No conflicts."
+fi
+python3 scripts/resolve-brand-conflicts.py
+echo "Next: resolve anything listed, then npm install, npm run build, npx vitest run, commit, open a PR."

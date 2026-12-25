@@ -67,7 +67,7 @@ describe('merge worker page ranges', () => {
     expect(engine.mergeSame.mock.calls[0]).toEqual([
       [{ pages: 14 }],
       false,
-      true,
+      false,
       ['1-3'],
     ]);
   });

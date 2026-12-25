@@ -39,29 +39,38 @@ npm run build     # outputs static site to dist/
 Additional hard-coded branding (title, meta, OG/Twitter tags, canonical URL) is
 in `index.html`; PWA name in `public/site.webmanifest`.
 
-## Analytics (GA4) - one spot to enable
+## Analytics (GA4)
 
-Analytics is scaffolded but **off by default**. To turn it on, set your GA4
-Measurement ID at build time:
+The live site uses GA4 property `G-KCJP827K0J`. The ID is public (it is in every
+page), but it must be set for each build, or the live site stops counting visits:
 
 ```bash
-GA_MEASUREMENT_ID=G-ABC1234567 npm run build
+export GA_MEASUREMENT_ID=G-KCJP827K0J
 ```
 
-`scripts/inject-analytics.mjs` runs as part of `npm run build` and injects a
-standard gtag snippet into every built HTML page. Until a real `G-` id is set,
-the snippet is a no-op and loads nothing. (You can also hardcode `DEFAULT_ID`
-in that script.)
+`scripts/inject-analytics.mjs` runs as part of `npm run build` and adds the gtag
+snippet to every built page. Forks that do not set the ID load nothing.
 
-## Cross-promo
+## Updating from BentoPDF
 
-A single honest footer link points to https://chalkbee.com ("Made by the
-team behind ChalkBee, free printable worksheets for teachers.").
+```bash
+./scripts/sync-upstream.sh
+```
+
+It merges the latest BentoPDF on a new branch and resolves conflicts that are
+only the brand name. Resolve what it lists, then run the build and the tests
+(Node 22) and open a pull request. Read the new release notes for tools that
+moved: add old addresses to `public/_redirects`.
+
+## ChalkBee links
+
+`src/partials/footer.html` has a ChalkBee card, and blog posts in `blog/posts/`
+link to matching ChalkBee pages. Tag every link with `utm_source=classpdf`.
 
 ## Deploy to Cloudflare Pages
 
 ```bash
-# 1. Build (see env exports above)
+# 1. Build (see env exports above, including GA_MEASUREMENT_ID)
 npm run build
 
 # 2. Drop the two >25 MiB LibreOffice binaries (Pages per-file cap)

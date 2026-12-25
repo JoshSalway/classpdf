@@ -1,0 +1,6 @@
+/decrypt-pdf /unlock-pdf 301
+/:lang/decrypt-pdf /:lang/unlock-pdf 301
+/encrypt-pdf /protect-pdf 301
+/:lang/encrypt-pdf /:lang/protect-pdf 301
+/pdf-to-docx /pdf-to-word 301
+/:lang/pdf-to-docx /:lang/pdf-to-word 301

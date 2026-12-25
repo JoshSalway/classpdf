@@ -8,6 +8,9 @@ import { makeUniqueFileKey } from '../utils/deduplicate-filename.js';
 import { showWasmRequiredDialog } from '../utils/wasm-provider.js';
 import { batchDecryptIfNeeded } from '../utils/password-prompt.js';
 import { interleavePdfs } from '../utils/alternate-merge.js';
+import { enableFileListSort } from '../utils/sortable-file-list.js';
+
+import { trText, onPageReady } from '../i18n/i18n.js';
 
 const pageState: AlternateMergeState = {
   files: [],
@@ -46,11 +49,13 @@ async function updateUI() {
     // Show file count summary
     const summaryDiv = document.createElement('div');
     summaryDiv.className =
-      'flex items-center justify-between bg-gray-700 p-3 rounded-lg text-sm';
+      'flex items-center justify-between gap-3 bg-gray-700 p-3 rounded-lg text-sm';
 
     const infoSpan = document.createElement('span');
     infoSpan.className = 'text-gray-200';
-    infoSpan.textContent = `${pageState.files.length} PDF files selected`;
+    infoSpan.textContent = trText('{{length}} PDF files selected', {
+      length: pageState.files.length,
+    });
 
     const clearBtn = document.createElement('button');
     clearBtn.className = 'text-red-400 hover:text-red-300';
@@ -94,7 +99,10 @@ async function updateUI() {
 
         const metaSpan = document.createElement('span');
         metaSpan.className = 'text-sm text-gray-400 flex-shrink-0';
-        metaSpan.textContent = `${formatBytes(file.size)} • ${pageCount} pages`;
+        metaSpan.textContent = trText('{{size}} • {{pageCount}} pages', {
+          size: formatBytes(file.size),
+          pageCount,
+        });
 
         infoDiv.append(nameSpan, metaSpan);
 
@@ -111,6 +119,16 @@ async function updateUI() {
         handle: '.drag-handle',
         animation: 150,
       });
+      enableFileListSort(
+        summaryDiv,
+        pageState.files,
+        (sorted) => {
+          pageState.files = sorted;
+          updateUI();
+        },
+        fileList
+      );
+      summaryDiv.appendChild(clearBtn);
 
       hideLoader();
 
@@ -147,7 +165,7 @@ async function mixPages() {
 
   try {
     const fileList = document.getElementById('file-list');
-    if (!fileList) throw new Error('File list not found');
+    if (!fileList) throw new Error(trText('File list not found'));
 
     const sortedFileNames = Array.from(fileList.children)
       .map(function (li) {
@@ -199,7 +217,7 @@ async function mixPages() {
     const message =
       e instanceof Error
         ? e.message
-        : 'An error occurred while mixing the PDFs.';
+        : trText('An error occurred while mixing the PDFs.');
     showAlert('Error', message);
   }
 }
@@ -218,7 +236,7 @@ function handleFileSelect(files: FileList | null) {
   }
 }
 
-document.addEventListener('DOMContentLoaded', function () {
+onPageReady(function () {
   const fileInput = document.getElementById('file-input') as HTMLInputElement;
   const dropZone = document.getElementById('drop-zone');
   const processBtn = document.getElementById('process-btn');

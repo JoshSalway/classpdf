@@ -60,11 +60,11 @@ export function generateComicInfoXml(params: ComicMetadata): string {
   lines.push(`  <PageCount>${params.pageCount}</PageCount>`);
 
   if (params.blackAndWhite) {
-    lines.push('  <BlackAndWhite>Yes</BlackAndWhite>');
+    lines.push(`  <BlackAndWhite>Yes</BlackAndWhite>`);
   }
 
   if (params.manga) {
-    lines.push('  <Manga>YesAndRightToLeft</Manga>');
+    lines.push(`  <Manga>YesAndRightToLeft</Manga>`);
   }
 
   lines.push('</ComicInfo>');
@@ -181,7 +181,7 @@ export function generateComicBookInfoJson(params: ComicMetadata): string {
   }
 
   const wrapper = {
-    appID: 'BentoPDF/1.0',
+    appID: 'ClassPDF/1.0',
     lastModified: new Date().toISOString(),
     'ComicBookInfo/1.0': info,
   };
