@@ -117,12 +117,13 @@ export function buildSecurityHeaders(env = process.env) {
   const directives = [
     `default-src 'self'`,
     // 'unsafe-inline' is for the Google Analytics and Sentry start-up snippets.
-    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob: https://www.googletagmanager.com https://browser.sentry-cdn.com ${scriptSources.join(' ')}`.trim(),
+    // Cloudflare adds its Web Analytics script on the live domain only.
+    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob: https://www.googletagmanager.com https://browser.sentry-cdn.com https://static.cloudflareinsights.com ${scriptSources.join(' ')}`.trim(),
     `worker-src 'self' blob:`,
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     `img-src 'self' data: blob: https:`,
     `font-src 'self' data: https://fonts.gstatic.com ${fontOrigins.join(' ')}`.trim(),
-    `connect-src 'self' blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://sentry.joshsalway.com${githubApiSource} https://fonts.gstatic.com ${connectOrigins.join(' ')}`.trim(),
+    `connect-src 'self' blob: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://sentry.joshsalway.com https://cloudflareinsights.com${githubApiSource} https://fonts.gstatic.com ${connectOrigins.join(' ')}`.trim(),
     `object-src 'none'`,
     `base-uri 'self'`,
     `frame-src 'self' blob:`,
