@@ -48,15 +48,27 @@ self.onmessage = async function (e) {
 };
 
 function mergePDFs(files, jobs, retainPageLabels) {
+  const loadedPdfs = {};
   try {
-    const loadedPdfs = {};
     const pdfsToMerge = [];
     const rangesToMerge = [];
 
     for (const file of files) {
       const uint8Array = new Uint8Array(file.data);
-      const pdfDoc = coherentpdf.fromMemory(uint8Array, '');
-      loadedPdfs[file.name] = pdfDoc;
+      try {
+        loadedPdfs[file.name] = coherentpdf.fromMemory(uint8Array, '');
+      } catch (error) {
+        const detail =
+          error && typeof error.message === 'string'
+            ? error.message.trim()
+            : '';
+        const name = String(file.name || '').replace(/^\d+_/, '') || 'this PDF';
+        throw new Error(
+          detail
+            ? `Could not merge ${name}. ${detail}`
+            : `Could not merge ${name}.`
+        );
+      }
     }
 
     for (const job of jobs) {
@@ -67,11 +79,7 @@ function mergePDFs(files, jobs, retainPageLabels) {
       if (job.rangeType === 'all') {
         range = coherentpdf.all(sourcePdf);
       } else if (job.rangeType === 'specific') {
-        if (coherentpdf.validatePagespec(job.rangeString)) {
-          range = coherentpdf.parsePagespec(sourcePdf, job.rangeString);
-        } else {
-          range = coherentpdf.all(sourcePdf);
-        }
+        range = parseRange(sourcePdf, job);
       } else if (job.rangeType === 'single') {
         const pageNum = job.pageIndex + 1;
         range = coherentpdf.range(pageNum, pageNum);
@@ -98,7 +106,6 @@ function mergePDFs(files, jobs, retainPageLabels) {
     const buffer = mergedPdfBytes.buffer;
 
     coherentpdf.deletePdf(mergedPdf);
-    Object.values(loadedPdfs).forEach((pdf) => coherentpdf.deletePdf(pdf));
 
     self.postMessage(
       {
@@ -108,9 +115,37 @@ function mergePDFs(files, jobs, retainPageLabels) {
       [buffer]
     );
   } catch (error) {
+    const named =
+      error && typeof error.message === 'string' ? error.message.trim() : '';
+    const opened = Object.keys(loadedPdfs).map(
+      (fileName) => String(fileName).replace(/^\d+_/, '') || fileName
+    );
     self.postMessage({
       status: 'error',
-      message: error.message || 'Unknown error during merge',
+      message: named
+        ? error.message
+        : opened.length
+          ? `Could not merge ${opened.join(', ')}.`
+          : 'Unknown error during merge',
     });
+  } finally {
+    Object.values(loadedPdfs).forEach((pdf) => coherentpdf.deletePdf(pdf));
+  }
+}
+
+function parseRange(sourcePdf, job) {
+  // Page file keys are "<index>_<original name>".
+  const name = job.fileName.replace(/^\d+_/, '');
+  if (!coherentpdf.validatePagespec(job.rangeString)) {
+    throw new Error(
+      `"${job.rangeString}" is not a page range we can read for ${name}. Use page numbers like 1-3, 5.`
+    );
+  }
+  try {
+    return coherentpdf.parsePagespec(sourcePdf, job.rangeString);
+  } catch {
+    throw new Error(
+      `"${job.rangeString}" asks for a page that is not in ${name}, which has ${coherentpdf.pages(sourcePdf)} page(s).`
+    );
   }
 }

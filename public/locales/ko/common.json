@@ -326,7 +326,7 @@
   },
   "licensing": {
     "title": "라이선스",
-    "subtitle": "필요에 맞는 라이선스를 선택하세요."
+    "subtitle": "ClassPDF는 무료이며 AGPL-3.0으로 제공됩니다."
   },
   "multiTool": {
     "uploadPdfs": "PDF 업로드",

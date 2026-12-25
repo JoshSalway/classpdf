@@ -326,7 +326,7 @@
   },
   "licensing": {
     "title": "Лицензия на",
-    "subtitle": "Выберите лицензию, которая подходит именно вам."
+    "subtitle": "ClassPDF бесплатен и публикуется под AGPL-3.0."
   },
   "multiTool": {
     "uploadPdfs": "Загрузить PDF",

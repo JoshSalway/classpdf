@@ -326,7 +326,7 @@
   },
   "licensing": {
     "title": "许可适用",
-    "subtitle": "选择适合您需求的许可。"
+    "subtitle": "ClassPDF 免费使用，采用 AGPL-3.0 许可。"
   },
   "multiTool": {
     "uploadPdfs": "上传 PDF",

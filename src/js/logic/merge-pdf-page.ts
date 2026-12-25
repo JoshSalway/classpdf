@@ -397,10 +397,9 @@ export async function merge() {
       retainPageLabels: retainCheckbox?.checked ?? false,
     };
 
-    mergeWorker.postMessage(
-      message,
-      filesToMerge.map((f) => f.data)
-    );
+    // The editor reuses these buffers when a range or network error is retried.
+    // Structured cloning leaves the originals attached in the editor.
+    mergeWorker.postMessage(message);
 
     mergeWorker.onmessage = (e: MessageEvent<MergeResponse>) => {
       hideLoader();
@@ -418,7 +417,14 @@ export async function merge() {
         );
       } else {
         console.error('Worker merge error:', e.data.message);
-        showAlert('Error', e.data.message || 'Failed to merge PDFs.');
+        if (e.data.message?.startsWith('Failed to load CoherentPDF')) {
+          showAlert(
+            'Merge tool unavailable',
+            'The PDF engine could not load. Check your connection or network restrictions, then tap Merge again. Your files are still selected.'
+          );
+        } else {
+          showAlert('Error', e.data.message || 'Failed to merge PDFs.');
+        }
       }
     };
 
@@ -455,19 +461,48 @@ export async function refreshMergeUI() {
     state.files = await batchDecryptIfNeeded(state.files);
     showLoader('Loading PDF documents...');
 
-    for (let i = 0; i < state.files.length; i++) {
-      const file = state.files[i];
-      const fileKey = `${i}_${file.name}`;
-
-      const bytes = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
-      mergeState.pdfBytes[fileKey] = bytes;
-      mergeState.pdfDocs[fileKey] = pdf;
+    const loaded: {
+      file: File;
+      bytes: ArrayBuffer;
+      pdf: pdfjsLib.PDFDocumentProxy;
+    }[] = [];
+    const skipped: string[] = [];
+    for (const file of state.files) {
+      try {
+        const bytes = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) })
+          .promise;
+        loaded.push({ file, bytes, pdf });
+      } catch (error) {
+        console.error('Error loading PDF:', file.name, error);
+        skipped.push(file.name);
+      }
     }
 
-    if (state.files.length === 0) {
+    state.files = loaded.map((item) => item.file);
+    loaded.forEach((item, i) => {
+      const fileKey = `${i}_${item.file.name}`;
+      mergeState.pdfBytes[fileKey] = item.bytes;
+      mergeState.pdfDocs[fileKey] = item.pdf;
+    });
+
+    if (loaded.length === 0) {
+      const staleList = document.getElementById('file-list');
+      if (staleList) staleList.textContent = '';
+      const stalePages = document.getElementById('page-merge-preview');
+      if (stalePages) stalePages.textContent = '';
+      if (processBtn) processBtn.disabled = true;
+      if (skipped.length > 0) {
+        showAlert('Error', 'Failed to load one or more PDF files');
+      }
       hideLoader();
       return;
+    }
+    if (skipped.length > 0) {
+      showAlert(
+        'Some files were skipped',
+        `Could not read ${skipped.join(', ')}. The other files are ready to merge.`
+      );
     }
   } catch (error) {
     console.error('Error loading PDFs:', error);

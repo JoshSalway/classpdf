@@ -118,7 +118,7 @@
   <body class="antialiased">
     {{> navbar }}
 
-    <div id="app" class="min-h-screen container mx-auto p-4 md:p-8">
+    <main id="app" class="min-h-screen container mx-auto p-4 md:p-8">
       <section id="hero-section" class="text-center pt-10 pb-6">
         <h1
           class="text-2xl md:text-3xl font-bold text-slate-900"
@@ -126,10 +126,7 @@
         >
           Free PDF tools for teachers
         </h1>
-        <p
-          class="text-slate-500 mt-2"
-          data-i18n="hero.builtForPrivacy"
-        >
+        <p class="text-slate-500 mt-2" data-i18n="hero.builtForPrivacy">
           Merge, split, compress and convert PDFs right in your browser.
         </p>
         <p class="text-slate-500 text-sm mt-2">
@@ -331,7 +328,6 @@
         </div>
       </div>
 
-
       <div id="signature-ghost" class="hidden"></div>
 
       <!-- Scroll to Top Button -->
@@ -342,7 +338,7 @@
       >
         <i data-lucide="arrow-up" class="w-6 h-6"></i>
       </button>
-    </div>
+    </main>
 
     {{> footer }}
 
@@ -392,7 +388,10 @@
         "url": "https://classpdf.com",
         "logo": "https://classpdf.com/images/favicon.svg",
         "description": "Privacy-first, free online PDF toolkit",
-        "sameAs": ["https://github.com/alam00000/bentopdf"],
+        "sameAs": [
+          "https://github.com/JoshSalway/classpdf",
+          "https://github.com/alam00000/bentopdf"
+        ],
         "contactPoint": {
           "@type": "ContactPoint",
           "contactType": "Customer Support",
