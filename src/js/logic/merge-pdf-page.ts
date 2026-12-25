@@ -1,5 +1,5 @@
 import { showLoader, hideLoader, showAlert } from '../ui.js';
-import { downloadFile } from '../utils/helpers.js';
+import { downloadFile, getPDFDocument } from '../utils/helpers.js';
 import { state } from '../state.js';
 import { batchDecryptIfNeeded } from '../utils/password-prompt.js';
 import {
@@ -7,21 +7,22 @@ import {
   cleanupLazyRendering,
 } from '../utils/render-utils.js';
 import { initPagePreview } from '../utils/page-preview.js';
+import {
+  enableFileListSort,
+  itemsInListOrder,
+} from '../utils/sortable-file-list.js';
 import { isCpdfAvailable } from '../utils/cpdf-helper.js';
 import {
   showWasmRequiredDialog,
   WasmProvider,
 } from '../utils/wasm-provider.js';
+import { t, trText, onPageReady } from '../i18n/i18n';
 
 import { createIcons, icons } from 'lucide';
 import * as pdfjsLib from 'pdfjs-dist';
 import Sortable from 'sortablejs';
 import type { MergeJob, MergeFile, MergeMessage, MergeResponse } from '@/types';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+import '../utils/setup-pdf-worker.js';
 
 interface MergeState {
   pdfDocs: Record<string, pdfjsLib.PDFDocumentProxy>;
@@ -169,11 +170,14 @@ async function renderPageMergeThumbnails() {
         'text-xs text-gray-400 truncate w-full text-center';
       const fullTitle = displayName
         ? `${displayName} (page ${pageNumber})`
-        : `Page ${pageNumber}`;
+        : trText('Page {{pageNumber}}', { pageNumber });
       fileNamePara.title = fullTitle;
       fileNamePara.textContent = displayName
-        ? `${displayName.substring(0, 10)}... (p${pageNumber})`
-        : `Page ${pageNumber}`;
+        ? trText('{{name}}... (p{{pageNumber}})', {
+            name: displayName.substring(0, 10),
+            pageNumber,
+          })
+        : trText('Page {{pageNumber}}', { pageNumber });
 
       wrapper.append(imgContainer, fileNamePara);
       return wrapper;
@@ -203,7 +207,7 @@ async function renderPageMergeThumbnails() {
           lazyLoadMargin: '300px',
           onProgress: () => {
             currentPageNumber++;
-            showLoader(`Rendering page previews...`);
+            showLoader(t('tools:mergePdf.loader.renderingPreviews'));
           },
           onBatchComplete: () => {
             createIcons({ icons });
@@ -220,7 +224,7 @@ async function renderPageMergeThumbnails() {
     initializePageThumbnailsSortable();
   } catch (error) {
     console.error('Error rendering page thumbnails:', error);
-    showAlert('Error', 'Failed to render page thumbnails');
+    showAlert(t('common.error'), t('tools:mergePdf.alert.thumbnailError'));
   } finally {
     hideLoader();
     mergeState.isRendering = false;
@@ -286,7 +290,7 @@ export async function merge() {
     return;
   }
 
-  showLoader('Merging PDFs...');
+  showLoader(t('tools:mergePdf.loader.merging'));
   try {
     const jobs: MergeJob[] = [];
     const filesToMerge: MergeFile[] = [];
@@ -294,7 +298,7 @@ export async function merge() {
 
     if (mergeState.activeMode === 'file') {
       const fileList = document.getElementById('file-list');
-      if (!fileList) throw new Error('File list not found');
+      if (!fileList) throw new Error(trText('File list not found'));
 
       const sortedFileKeys = Array.from(fileList.children)
         .map((li) => (li as HTMLElement).dataset.fileName)
@@ -324,7 +328,7 @@ export async function merge() {
     } else {
       // Page Mode
       const pageContainer = document.getElementById('page-merge-preview');
-      if (!pageContainer) throw new Error('Page container not found');
+      if (!pageContainer) throw new Error(trText('Page container not found'));
       const pageElements = Array.from(pageContainer.children);
 
       const rawPages: { fileName: string; pageIndex: number }[] = [];
@@ -373,7 +377,7 @@ export async function merge() {
     }
 
     if (jobs.length === 0) {
-      showAlert('Error', 'No files or pages selected to merge.');
+      showAlert(t('common.error'), t('tools:mergePdf.alert.noSelection'));
       hideLoader();
       return;
     }
@@ -389,12 +393,17 @@ export async function merge() {
       'retain-page-labels'
     ) as HTMLInputElement | null;
 
+    const removeDuplicateFontsCheckbox = document.getElementById(
+      'remove-duplicate-fonts'
+    ) as HTMLInputElement | null;
+
     const message: MergeMessage = {
       command: 'merge',
       files: filesToMerge,
       jobs: jobs,
       cpdfUrl: WasmProvider.getUrl('cpdf')! + 'coherentpdf.browser.min.js',
       retainPageLabels: retainCheckbox?.checked ?? false,
+      removeDuplicateFonts: removeDuplicateFontsCheckbox?.checked ?? false,
     };
 
     // The editor reuses these buffers when a range or network error is retried.
@@ -408,22 +417,29 @@ export async function merge() {
         downloadFile(blob, 'merged.pdf');
         mergeState.mergeSuccess = true;
         showAlert(
-          'Success',
-          'PDFs merged successfully!',
+          t('common.success'),
+          t('tools:mergePdf.alert.mergeSuccess'),
           'success',
           async () => {
             await resetState();
           }
         );
       } else {
+        // The worker has no access to i18next, so its message is English-only.
+        // It is still shown: it names the file or page range to fix.
         console.error('Worker merge error:', e.data.message);
         if (e.data.message?.startsWith('Failed to load CoherentPDF')) {
           showAlert(
-            'Merge tool unavailable',
-            'The PDF engine could not load. Check your connection or network restrictions, then tap Merge again. Your files are still selected.'
+            trText('Merge tool unavailable'),
+            trText(
+              'The PDF engine could not load. Check your connection or network restrictions, then tap Merge again. Your files are still selected.'
+            )
           );
         } else {
-          showAlert('Error', e.data.message || 'Failed to merge PDFs.');
+          showAlert(
+            t('common.error'),
+            e.data.message || t('tools:mergePdf.alert.mergeFailed')
+          );
         }
       }
     };
@@ -431,14 +447,11 @@ export async function merge() {
     mergeWorker.onerror = (e) => {
       hideLoader();
       console.error('Worker error:', e);
-      showAlert('Error', 'An unexpected error occurred in the merge worker.');
+      showAlert(t('common.error'), t('tools:mergePdf.alert.workerError'));
     };
   } catch (e) {
     console.error('Merge error:', e);
-    showAlert(
-      'Error',
-      'Failed to merge PDFs. Please check that all files are valid and not password-protected.'
-    );
+    showAlert(t('common.error'), t('tools:mergePdf.alert.mergeError'));
     hideLoader();
   }
 }
@@ -452,14 +465,14 @@ export async function refreshMergeUI() {
 
   const wasInPageMode = mergeState.activeMode === 'page';
 
-  showLoader('Loading PDF documents...');
+  showLoader(t('tools:mergePdf.loader.loadingDocuments'));
   try {
     mergeState.pdfDocs = {};
     mergeState.pdfBytes = {};
 
     hideLoader();
     state.files = await batchDecryptIfNeeded(state.files);
-    showLoader('Loading PDF documents...');
+    showLoader(t('tools:mergePdf.loader.loadingDocuments'));
 
     const loaded: {
       file: File;
@@ -470,8 +483,7 @@ export async function refreshMergeUI() {
     for (const file of state.files) {
       try {
         const bytes = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) })
-          .promise;
+        const pdf = await getPDFDocument({ data: bytes.slice(0) }).promise;
         loaded.push({ file, bytes, pdf });
       } catch (error) {
         console.error('Error loading PDF:', file.name, error);
@@ -493,20 +505,23 @@ export async function refreshMergeUI() {
       if (stalePages) stalePages.textContent = '';
       if (processBtn) processBtn.disabled = true;
       if (skipped.length > 0) {
-        showAlert('Error', 'Failed to load one or more PDF files');
+        showAlert(t('common.error'), t('tools:mergePdf.alert.loadError'));
       }
       hideLoader();
       return;
     }
     if (skipped.length > 0) {
       showAlert(
-        'Some files were skipped',
-        `Could not read ${skipped.join(', ')}. The other files are ready to merge.`
+        trText('Some files were skipped'),
+        trText(
+          'Could not read {{files}}. The other files are ready to merge.',
+          { files: skipped.join(', ') }
+        )
       );
     }
   } catch (error) {
     console.error('Error loading PDFs:', error);
-    showAlert('Error', 'Failed to load one or more PDF files');
+    showAlert(t('common.error'), t('tools:mergePdf.alert.loadError'));
     return;
   } finally {
     hideLoader();
@@ -557,14 +572,16 @@ export async function refreshMergeUI() {
     const label = document.createElement('label');
     label.htmlFor = `range-${safeFileName}`;
     label.className = 'text-xs text-gray-400';
-    label.textContent = `Pages (e.g., 1-3, 5) - Total: ${pageCount}`;
+    label.textContent = trText('Pages (e.g., 1-3, 5) - Total: {{pageCount}}', {
+      pageCount,
+    });
 
     const input = document.createElement('input');
     input.type = 'text';
     input.id = `range-${safeFileName}`;
     input.className =
       'w-full bg-gray-800 border border-gray-600 text-white rounded-md p-2 text-sm mt-1 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors';
-    input.placeholder = 'Leave blank for all pages';
+    input.placeholder = trText('Leave blank for all pages');
 
     inputWrapper.append(label, input);
 
@@ -572,10 +589,13 @@ export async function refreshMergeUI() {
     deleteBtn.className =
       'text-red-400 hover:text-red-300 p-2 flex-shrink-0 self-end';
     deleteBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
-    deleteBtn.title = 'Remove file';
+    deleteBtn.title = trText('Remove file');
     deleteBtn.onclick = (e) => {
       e.stopPropagation();
-      state.files = state.files.filter((_, i) => i !== index);
+      state.files = itemsInListOrder(
+        document.getElementById('file-list'),
+        state.files
+      ).filter((file) => file !== f);
       updateUI();
     };
 
@@ -586,6 +606,14 @@ export async function refreshMergeUI() {
 
   createIcons({ icons });
   initializeFileListSortable();
+  enableFileListSort(
+    document.getElementById('file-controls'),
+    state.files,
+    (sorted) => {
+      state.files = sorted;
+      updateUI();
+    }
+  );
 
   const newFileModeBtn = fileModeBtn.cloneNode(true) as HTMLElement;
   const newPageModeBtn = pageModeBtn.cloneNode(true) as HTMLElement;
@@ -637,7 +665,7 @@ export async function refreshMergeUI() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+onPageReady(() => {
   const fileInput = document.getElementById('file-input') as HTMLInputElement;
   const dropZone = document.getElementById('drop-zone');
   const processBtn = document.getElementById('process-btn');
@@ -658,7 +686,13 @@ document.addEventListener('DOMContentLoaded', () => {
     fileInput.addEventListener('change', async (e) => {
       const files = (e.target as HTMLInputElement).files;
       if (files && files.length > 0) {
-        state.files = [...state.files, ...Array.from(files)];
+        state.files = [
+          ...itemsInListOrder(
+            document.getElementById('file-list'),
+            state.files
+          ),
+          ...Array.from(files),
+        ];
         await updateUI();
       }
     });
@@ -684,7 +718,13 @@ document.addEventListener('DOMContentLoaded', () => {
             f.name.toLowerCase().endsWith('.pdf')
         );
         if (pdfFiles.length > 0) {
-          state.files = [...state.files, ...pdfFiles];
+          state.files = [
+            ...itemsInListOrder(
+              document.getElementById('file-list'),
+              state.files
+            ),
+            ...pdfFiles,
+          ];
           await updateUI();
         }
       }

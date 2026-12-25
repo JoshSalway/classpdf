@@ -8,6 +8,8 @@
 import { WorkerBrowserConverter } from '@matbee/libreoffice-converter/browser';
 import type { InputFormat } from '@matbee/libreoffice-converter/browser';
 
+import { trText } from '../i18n/i18n.js';
+
 const LIBREOFFICE_LOCAL_PATH = import.meta.env.BASE_URL + 'libreoffice-wasm/';
 
 export interface LoadProgress {
@@ -20,6 +22,35 @@ export type ProgressCallback = (progress: LoadProgress) => void;
 
 // Singleton for converter instance
 let converterInstance: LibreOfficeConverter | null = null;
+
+const GZIP_MAGIC_FIRST = 0x1f;
+const GZIP_MAGIC_SECOND = 0x8b;
+
+async function fetchAsDecompressedUrl(
+  url: string,
+  mimeType: string
+): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(
+      trText('Failed to fetch {{url}}: HTTP {{status}}', {
+        url,
+        status: response.status,
+      })
+    );
+  }
+
+  let blob = await response.blob();
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (head[0] === GZIP_MAGIC_FIRST && head[1] === GZIP_MAGIC_SECOND) {
+    const decompressed = blob
+      .stream()
+      .pipeThrough(new DecompressionStream('gzip'));
+    blob = await new Response(decompressed).blob();
+  }
+
+  return URL.createObjectURL(new Blob([blob], { type: mimeType }));
+}
 
 export class LibreOfficeConverter {
   private converter: WorkerBrowserConverter | null = null;
@@ -48,13 +79,24 @@ export class LibreOfficeConverter {
       progressCallback?.({
         phase: 'loading',
         percent: 0,
-        message: 'Loading conversion engine...',
+        message: trText('Loading conversion engine...'),
       });
+
+      const [sofficeWasmUrl, sofficeDataUrl] = await Promise.all([
+        fetchAsDecompressedUrl(
+          `${this.basePath}soffice.wasm.gz`,
+          'application/wasm'
+        ),
+        fetchAsDecompressedUrl(
+          `${this.basePath}soffice.data.gz`,
+          'application/octet-stream'
+        ),
+      ]);
 
       this.converter = new WorkerBrowserConverter({
         sofficeJs: `${this.basePath}soffice.js`,
-        sofficeWasm: `${this.basePath}soffice.wasm.gz`,
-        sofficeData: `${this.basePath}soffice.data.gz`,
+        sofficeWasm: sofficeWasmUrl,
+        sofficeData: sofficeDataUrl,
         sofficeWorkerJs: `${this.basePath}soffice.worker.js`,
         browserWorkerJs: `${this.basePath}browser.worker.global.js`,
         verbose: false,
@@ -64,7 +106,10 @@ export class LibreOfficeConverter {
           message: string;
         }) => {
           if (progressCallback && !this.initialized) {
-            const simplifiedMessage = `Loading conversion engine (${Math.round(info.percent)}%)...`;
+            const simplifiedMessage = trText(
+              'Loading conversion engine ({{percent}}%)...',
+              { percent: Math.round(info.percent) }
+            );
             progressCallback({
               phase: info.phase as LoadProgress['phase'],
               percent: info.percent,
@@ -87,7 +132,7 @@ export class LibreOfficeConverter {
       progressCallback?.({
         phase: 'ready',
         percent: 100,
-        message: 'Conversion engine ready!',
+        message: trText('Conversion engine ready!'),
       });
 
       // Null out the callback to prevent any late-firing progress updates
@@ -103,7 +148,7 @@ export class LibreOfficeConverter {
 
   async convertToPdf(file: File): Promise<Blob> {
     if (!this.converter) {
-      throw new Error('Converter not initialized');
+      throw new Error(trText('Converter not initialized'));
     }
 
     console.log(`[LibreOffice] Converting ${file.name} to PDF...`);

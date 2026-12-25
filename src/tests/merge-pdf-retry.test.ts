@@ -8,7 +8,10 @@ vi.mock('../js/ui.js', () => ({
   hideLoader: vi.fn(),
   showAlert,
 }));
-vi.mock('../js/utils/helpers.js', () => ({ downloadFile: vi.fn() }));
+vi.mock('../js/utils/helpers.js', async () => {
+  const { getDocument } = await import('pdfjs-dist');
+  return { downloadFile: vi.fn(), getPDFDocument: getDocument };
+});
 vi.mock('../js/utils/password-prompt.js', () => ({
   batchDecryptIfNeeded: async (files: File[]) => files,
 }));

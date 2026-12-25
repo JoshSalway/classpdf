@@ -46,7 +46,7 @@ codeql-results.csv
 libreoffice-wasm-package
 
 # helm chart
-bentopdf-*.tgz
+/bentopdf-*.tgz
 
 # test 
 dist-test
@@ -54,3 +54,12 @@ test
 # Large LibreOffice WASM binaries (ship via @matbee/libreoffice-converter releases; see SOURCE.md / DEPLOY.md)
 public/libreoffice-wasm/soffice.wasm.gz
 public/libreoffice-wasm/soffice.data.gz
+# Sibling checkouts of the engine/viewer forks
+bentopdf-pdfium-viewer/
+bentopdf-pymupdf-wasm/
+
+/blog/*.html
+/src/partials/tool-links-static.html
+/security-headers-docs.conf
+/dist-*.zip
+/docs/.vitepress/cache/

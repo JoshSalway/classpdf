@@ -67,4 +67,6 @@ for (const file of walk(distDir)) {
 }
 
 const state = GA_ID.startsWith('G-XXXX') ? 'placeholder (no-op)' : GA_ID;
-console.log(`[analytics] GA id: ${state} - injected ${injected}, already present ${skipped}`);
+console.log(
+  `[analytics] GA id: ${state} - injected ${injected}, already present ${skipped}`
+);
