@@ -179,7 +179,7 @@ body {
 }
 
 .tool-fav-btn:hover {
-  color: #ffffff;
+  color: #15803d;
 }
 
 .tool-fav-btn.is-favorite {
@@ -2000,7 +2000,7 @@ details > summary .icon {
 }
 
 .faq-d-q:hover {
-  background-color: #383838;
+  background-color: #f1f5f9;
 }
 
 .faq-d[open] .faq-d-q {

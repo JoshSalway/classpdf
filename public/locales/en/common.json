@@ -284,7 +284,7 @@
     "philosophy": {
       "label": "Our Core Philosophy",
       "title": "Privacy First. Always.",
-      "description": "In an era where data is a commodity, we take a different approach. All processing for ClassPDF tools happens locally in your browser. This means your files never touch our servers, we never see your documents, and we don't track what you do. Your documents remain completely and unequivocally private. It's not just a feature; it's our foundation."
+      "description": "In an era where data is a commodity, we take a different approach. All processing for ClassPDF tools happens locally in your browser. This means your files never touch our servers, and we never see your documents. Your documents remain completely and unequivocally private. It's not just a feature; it's our foundation."
     },
     "whyBentopdf": {
       "title": "Why",

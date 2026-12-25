@@ -111,7 +111,7 @@ function injectWebsiteSchema(document) {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'ClassPDF',
-    alternateName: ['Bento PDF', 'ClassPDF.com'],
+    alternateName: ['Class PDF', 'ClassPDF.com'],
     url: `${SITE_URL}/`,
   });
   document.body.appendChild(script);

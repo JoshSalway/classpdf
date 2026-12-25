@@ -8,9 +8,8 @@ Upstream LICENSE and attribution are kept intact.
 ## AGPL-3.0 compliance (public repo)
 
 The source is published in the **public** repo
-[JoshSalway/classpdf](https://github.com/JoshSalway/classpdf), and every page
-footer links to it ("Source code") alongside a "Built on BentoPDF · AGPL-3.0"
-attribution line. That satisfies AGPL-3.0 §13 (network users can obtain the
+[JoshSalway/classpdf](https://github.com/JoshSalway/classpdf). Every page footer
+links to `/attribution`, which links to the source and credits BentoPDF (AGPL-3.0). That satisfies AGPL-3.0 §13 (network users can obtain the
 Corresponding Source) with no per-deploy archive step.
 
 ## Rebrand config (build-time env vars)
