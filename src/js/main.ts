@@ -1,6 +1,6 @@
 import { categories } from './config/tools.js';
 import { dom, switchView, hideAlert } from './ui.js';
-import { readPreference, savePreference } from './utils/preferences.js';
+import { getStoredItem, setStoredItem } from './utils/safe-storage.js';
 import { ShortcutsManager } from './logic/shortcuts.js';
 import { createIcons, icons } from 'lucide';
 import '@phosphor-icons/web/regular';
@@ -291,7 +291,7 @@ const init = async () => {
 
     let collapsedCategories: string[] = [];
     try {
-      const stored: unknown = JSON.parse(readPreference('collapsedCategories') ?? '[]');
+      const stored: unknown = JSON.parse(getStoredItem('collapsedCategories') ?? '[]');
       if (Array.isArray(stored)) {
         collapsedCategories = stored.filter((name) => typeof name === 'string');
       }
@@ -300,7 +300,7 @@ const init = async () => {
     }
 
     function saveCollapsedCategories() {
-      savePreference(
+      setStoredItem(
         'collapsedCategories',
         JSON.stringify(collapsedCategories)
       );
@@ -620,7 +620,7 @@ const init = async () => {
   ) as HTMLInputElement;
   const toolInterface = document.getElementById('tool-interface');
 
-  const savedFullWidth = readPreference('fullWidthMode') !== 'false';
+  const savedFullWidth = getStoredItem('fullWidthMode') !== 'false';
   if (fullWidthToggle) {
     fullWidthToggle.checked = savedFullWidth;
     applyFullWidthMode(savedFullWidth);
@@ -657,7 +657,7 @@ const init = async () => {
   if (fullWidthToggle) {
     fullWidthToggle.addEventListener('change', (e) => {
       const enabled = (e.target as HTMLInputElement).checked;
-      savePreference('fullWidthMode', enabled.toString());
+      setStoredItem('fullWidthMode', enabled.toString());
       applyFullWidthMode(enabled);
     });
   }
@@ -666,7 +666,7 @@ const init = async () => {
     'compact-mode-toggle'
   ) as HTMLInputElement;
 
-  const savedCompactMode = readPreference('compactMode') === 'true';
+  const savedCompactMode = getStoredItem('compactMode') === 'true';
   if (compactModeToggle) {
     compactModeToggle.checked = savedCompactMode;
   }
@@ -686,7 +686,7 @@ const init = async () => {
   if (compactModeToggle) {
     compactModeToggle.addEventListener('change', (e) => {
       const enabled = (e.target as HTMLInputElement).checked;
-      savePreference('compactMode', enabled.toString());
+      setStoredItem('compactMode', enabled.toString());
       applyCompactMode(enabled);
     });
   }

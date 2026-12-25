@@ -2,7 +2,7 @@
 import { createIcons, icons } from 'lucide';
 import { getPDFDocument } from '../utils/helpers.js';
 import { loadPdfWithPasswordPrompt } from '../utils/password-prompt.js';
-import { readPreference } from '../utils/preferences.js';
+import { getStoredItem } from '../utils/safe-storage.js';
 
 let viewerIframe: HTMLIFrameElement | null = null;
 let viewerReady = false;
@@ -118,7 +118,7 @@ function resetState() {
   }
 
   const toolUploader = document.getElementById('tool-uploader');
-  const isFullWidth = readPreference('fullWidthMode') !== 'false';
+  const isFullWidth = getStoredItem('fullWidthMode') !== 'false';
   if (toolUploader && !isFullWidth) {
     toolUploader.classList.remove('max-w-6xl');
     toolUploader.classList.add('max-w-2xl');
@@ -182,7 +182,7 @@ async function setupFormViewer() {
 
   const toolUploader = document.getElementById('tool-uploader');
   // Default to true if not set
-  const isFullWidth = readPreference('fullWidthMode') !== 'false';
+  const isFullWidth = getStoredItem('fullWidthMode') !== 'false';
   if (toolUploader && !isFullWidth) {
     toolUploader.classList.remove('max-w-2xl');
     toolUploader.classList.add('max-w-6xl');
