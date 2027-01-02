@@ -1174,9 +1174,10 @@
   },
   "CSV file is empty": {
     "files": [
-      "utils/csv-to-pdf.ts"
+      "utils/csv-to-pdf.ts",
+      "utils/csv-to-xlsx.ts"
     ],
-    "fileCount": 1
+    "fileCount": 2
   },
   "Cancel": {
     "files": [
@@ -4455,10 +4456,9 @@
   },
   "Initializing...": {
     "files": [
-      "logic/change-permissions-page.ts",
-      "logic/remove-restrictions-page.ts"
+      "logic/change-permissions-page.ts"
     ],
-    "fileCount": 2
+    "fileCount": 1
   },
   "Input Required": {
     "files": [
@@ -6790,7 +6790,7 @@
       "logic/adjust-colors-page.ts",
       "logic/background-color-page.ts"
     ],
-    "fileCount": 20
+    "fileCount": 19
   },
   "Please upload a PDF file.": {
     "files": [
@@ -6822,7 +6822,7 @@
       "logic/linearize-pdf-page.ts",
       "logic/pdf-to-svg-page.ts"
     ],
-    "fileCount": 4
+    "fileCount": 5
   },
   "Please upload at least two PDF files to alternate and mix.": {
     "files": [
@@ -6995,16 +6995,18 @@
   "Processed {{processedCount}} PDFs.": {
     "files": [
       "logic/flatten-pdf-page.ts",
-      "logic/font-to-outline-page.ts"
+      "logic/font-to-outline-page.ts",
+      "logic/remove-restrictions-page.ts"
     ],
-    "fileCount": 2
+    "fileCount": 3
   },
   "Processing Complete": {
     "files": [
       "logic/linearize-pdf-page.ts",
+      "logic/remove-restrictions-page.ts",
       "logic/unlock-pdf-page.ts"
     ],
-    "fileCount": 2
+    "fileCount": 3
   },
   "Processing Dpi": {
     "files": [
@@ -7033,9 +7035,10 @@
   },
   "Processing failed for {{name}}.": {
     "files": [
-      "logic/linearize-pdf-page.ts"
+      "logic/linearize-pdf-page.ts",
+      "logic/remove-restrictions-page.ts"
     ],
-    "fileCount": 1
+    "fileCount": 2
   },
   "Processing file {{n}} of {{length}}...": {
     "files": [
@@ -7298,10 +7301,9 @@
   "Reading PDF...": {
     "files": [
       "logic/change-permissions-page.ts",
-      "logic/protect-pdf-page.ts",
-      "logic/remove-restrictions-page.ts"
+      "logic/protect-pdf-page.ts"
     ],
-    "fileCount": 3
+    "fileCount": 2
   },
   "Reading XML file...": {
     "files": [
@@ -8254,9 +8256,10 @@
   },
   "Some pages could not be processed. Please try again.": {
     "files": [
-      "logic/duplicate-organize.ts"
+      "logic/duplicate-organize.ts",
+      "utils/deskew.ts"
     ],
-    "fileCount": 1
+    "fileCount": 2
   },
   "Some redaction marks could not be applied, so the file was not downloaded. Apply or remove them in the editor and try again.": {
     "files": [
@@ -8894,6 +8897,12 @@
   "This document has {{count}} redaction marks that haven't been applied. Until a mark is applied, the content under it is still in the file. Apply all marks and download?": {
     "files": [
       "logic/edit-pdf-page.ts"
+    ],
+    "fileCount": 1
+  },
+  "This document is too large or complex to convert in the browser.": {
+    "files": [
+      "utils/libreoffice-loader.ts"
     ],
     "fileCount": 1
   },
