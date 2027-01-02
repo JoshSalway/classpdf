@@ -2,7 +2,8 @@ import { loadPyMuPDF } from '../utils/pymupdf-loader.js';
 import type { PyMuPDFInstance } from '@/types';
 import { batchDecryptIfNeeded } from '../utils/password-prompt.js';
 import { createIcons, icons } from 'lucide';
-import { downloadFile } from '../utils/helpers';
+import { downloadFile, initializeQpdf } from '../utils/helpers';
+import { deskewPdfInBatches } from '../utils/deskew.js';
 import { isWasmAvailable } from '../config/wasm-cdn-config.js';
 import { showWasmRequiredDialog } from '../utils/wasm-provider.js';
 
@@ -183,11 +184,14 @@ async function processDeskew(): Promise<void> {
   try {
     const pdf = await initPyMuPDF();
     await pdf.load();
+    await initializeQpdf().catch((error: unknown) => {
+      console.warn('[deskew] qpdf unavailable, continuing without it:', error);
+    });
 
     for (const file of selectedFiles) {
       showLoader(trText('Deskewing {{name}}...', { name: file.name }));
 
-      const { pdf: resultPdf, result } = await pdf.deskewPdf(file, {
+      const { pdf: resultPdf, result } = await deskewPdfInBatches(pdf, file, {
         threshold,
         dpi,
       });
